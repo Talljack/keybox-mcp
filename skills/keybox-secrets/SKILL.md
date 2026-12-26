@@ -79,15 +79,24 @@ KeyBox prompts for macOS Touch ID approval when required, injects secrets strict
   ```
   Placeholders `{{slug}}` and `{{slug.field}}` expand in the local KeyBox Broker after domain allowlist verification and Touch ID approval.
 
-### 5. Bootstrap Zero-`.env` Repositories & Connect Agent IDEs
+### 5. Bootstrap Zero-`.env` Repositories, Guard Commits & Sync to Cloud
 
 - Auto-wire Claude Code, Cursor, Codex CLI, Windsurf, and Antigravity to KeyBox MCP:
   ```bash
   kb setup
   ```
-- Migrate an existing `.env.local` or `.env` into KeyBox and generate a Git-safe `.keybox.toml`:
+- Scan a repository for hardcoded secrets / `.env` exposure (zero plaintext printed) and install a `<15ms` Git pre-commit guard:
+  - **MCP**: `keybox_scan_repo(path: "./")`
+  - **CLI**:
+    ```bash
+    kb scan
+    kb guard install
+    ```
+- Migrate `.env.local` / `.env.production` into multi-environment `.keybox.toml` (`[env]` + `[env.prod]`) and push secrets via in-memory `stdin` to Vercel, GitHub Actions, or Cloudflare Workers:
   ```bash
   kb init
+  kb init --env prod --from .env.production
   kb trust
   kb run -- npm run dev
+  kb push vercel --env prod
   ```
