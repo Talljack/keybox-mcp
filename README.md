@@ -4,7 +4,7 @@
   <p><strong>Local-first macOS &amp; iOS vault for passwords, 2FA TOTP, bank cards, and zero-plaintext AI Agent secrets.</strong></p>
 
   <p>
-    <a href="./README.md">English</a> · <a href="./README_zh.md">简体中文</a> · <a href="https://www.talljack.me/keybox">Website</a> · <a href="https://github.com/Talljack/keybox-mcp/releases/latest">Download macOS DMG</a> · <a href="https://apps.apple.com/app/id6846464778">iOS App Store</a>
+    <a href="./README.md">English</a> · <a href="./README_zh.md">简体中文</a> · <a href="./docs/QUICKSTART.md"><strong>Daily Workflow Guide</strong></a> · <a href="https://www.talljack.me/keybox">Website</a> · <a href="https://github.com/Talljack/keybox-mcp/releases/latest">Download macOS DMG</a> · <a href="https://apps.apple.com/app/id6846464778">iOS App Store</a>
   </p>
 
   <p>
@@ -198,6 +198,7 @@ kb upgrade [--check]                        # SHA-256 + Apple Team ID verified s
 
 ## What Lives in This Repository
 
+- [`docs/QUICKSTART.md`](./docs/QUICKSTART.md) — 3-minute onboarding & 5-scenario daily developer workflow handbook
 - [`skills/keybox-secrets/SKILL.md`](./skills/keybox-secrets/SKILL.md) — Universal Agent Skill (`npx skills add Talljack/keybox-mcp`)
 - [`scripts/decrypt_kbvault.py`](./scripts/decrypt_kbvault.py) — Standalone `.kbvault` offline decryptor
 - [GitHub Releases](https://github.com/Talljack/keybox-mcp/releases) — Signed & Apple-notarized `KeyBox-<version>-macOS.dmg` Universal binaries

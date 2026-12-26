@@ -4,7 +4,7 @@
   <p><strong>本地优先的 macOS &amp; iOS 密码、2FA 动态码、银行卡与 AI Agent 零明文密钥保险库。</strong></p>
 
   <p>
-    <a href="./README.md">English</a> · <a href="./README_zh.md">简体中文</a> · <a href="https://www.talljack.me/keybox">产品官网</a> · <a href="https://github.com/Talljack/keybox-mcp/releases/latest">下载 macOS 公证版 DMG</a> · <a href="https://apps.apple.com/app/id6846464778">iOS App Store</a>
+    <a href="./README.md">English</a> · <a href="./README_zh.md">简体中文</a> · <a href="./docs/QUICKSTART_zh.md"><strong>快速接入与日常使用手册</strong></a> · <a href="https://www.talljack.me/keybox">产品官网</a> · <a href="https://github.com/Talljack/keybox-mcp/releases/latest">下载 macOS 公证版 DMG</a> · <a href="https://apps.apple.com/app/id6846464778">iOS App Store</a>
   </p>
 
   <p>
@@ -198,6 +198,7 @@ kb upgrade [--check]                        # 强校验 SHA-256 与 Apple Team I
 
 ## 本仓库包含内容
 
+- [`docs/QUICKSTART_zh.md`](./docs/QUICKSTART_zh.md) — 3 分钟快速接入与日常 5 大开发场景使用手册（含全局 Agent 规则模板）
 - [`skills/keybox-secrets/SKILL.md`](./skills/keybox-secrets/SKILL.md) — 通用 AI Agent 技能定义（支持 `npx skills add Talljack/keybox-mcp`）
 - [`scripts/decrypt_kbvault.py`](./scripts/decrypt_kbvault.py) — 独立零锁定的 `.kbvault` 离线解密脚本
 - [GitHub Releases](https://github.com/Talljack/keybox-mcp/releases) — Apple Developer ID 签名并公证的 `KeyBox-<version>-macOS.dmg` 安装包
