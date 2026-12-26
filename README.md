@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/Talljack/keybox-mcp/releases/latest"><img src="https://img.shields.io/badge/release-v0.5.2-2563EB?style=flat-square" alt="Release v0.5.2" /></a>
+    <a href="https://github.com/Talljack/keybox-mcp/releases/latest"><img src="https://img.shields.io/badge/release-v0.6.0-2563EB?style=flat-square" alt="Release v0.6.0" /></a>
     <img src="https://img.shields.io/badge/macOS-14%2B%20Universal-111827?style=flat-square" alt="macOS 14+ Universal" />
     <a href="https://apps.apple.com/app/id6846464778"><img src="https://img.shields.io/badge/iOS-17%2B%20App%20Store-0EA5E9?style=flat-square" alt="iOS 17+" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-10B981?style=flat-square" alt="MIT License" /></a>
@@ -37,7 +37,7 @@ Install via Homebrew Cask (installs `/Applications/KeyBox.app` and links `kb` in
 brew install --cask talljack/tap/keybox
 ```
 
-Or install directly via the verified shell script / [GitHub Release DMG](https://github.com/Talljack/keybox-mcp/releases/download/v0.5.2/KeyBox-0.5.2-macOS.dmg):
+Or install directly via the verified shell script / [GitHub Release DMG](https://github.com/Talljack/keybox-mcp/releases/download/v0.6.0/KeyBox-0.6.0-macOS.dmg):
 
 ```bash
 curl -fsSL https://www.talljack.me/keybox/install.sh | sh
@@ -52,14 +52,18 @@ kb setup
 npx skills add Talljack/keybox-mcp
 ```
 
-### 3. Migrate a Project `.env` & Run Zero-Leak
+### 3. Migrate `.env`, Block Leaked Commits & Push to Cloud
 
-Run inside any repository to import `.env.local` / `.env` secrets into KeyBox and generate a Git-safe `.keybox.toml` containing only slug handles:
+Import `.env.local` and `.env.production` into KeyBox, generate a multi-environment `.keybox.toml` (`[env]` + `[env.prod]`), install a `<15ms` Git pre-commit secret guard, and push production secrets directly to Vercel / GitHub Actions / Cloudflare Workers via in-memory `stdin`:
 
 ```bash
+kb scan
 kb init
+kb init --env prod --from .env.production
 kb trust
+kb guard install
 kb run -- npm run dev
+kb push vercel --env prod
 ```
 
 ## Interface Highlights
@@ -111,6 +115,7 @@ flowchart LR
 | `keybox_get_public_info` | Read non-secret notes (e.g. hostnames/ports) or public fields (`client_id`) | Public text only (secret fields are blocked by policy) |
 | `keybox_run_command` | Execute tests/scripts with secrets injected into child-process memory | Stream-redacted stdout/stderr (`[REDACTED:<slug>]`) |
 | `keybox_http_request` | Send HTTPS requests expanding `{{slug}}` headers inside the local Broker | Redacted HTTP status, headers, and body (enforces domain allowlist) |
+| `keybox_scan_repo` | Audit a repository for 60+ API key formats, PEM keys, DB URIs & `.env` files | File/line location, provider, env hint, and masked preview only |
 
 ### Agent IDE Compatibility Matrix
 
@@ -137,6 +142,7 @@ flowchart LR
 ## Verifiable Security & Zero Lock-In
 
 - **Zero Developer Servers**: KeyBox makes zero analytics or telemetry requests. Optional Mac ↔ iPhone sync uses your own iCloud Drive + iCloud Keychain E2EE key (`AES-256-GCM`).
+- **Cross-Process `flock` & Automatic Rolling Snapshots**: Concurrent GUI (`KeyBox.app`) and CLI (`kb`) writes are serialized via BSD `flock(2)` + SQLite WAL busy timeouts, and KeyBox automatically retains 10 encrypted local checkpoints before deletes or edits (`kb snapshots list` / `kb snapshots restore`).
 - **Independent `.kbvault` Backup Decryptor**: Every `.kbvault` backup uses standard `PBKDF2-HMAC-SHA256` (600,000 iterations) + `AES-256-GCM`. Verify or decrypt any backup without KeyBox installed using [`scripts/decrypt_kbvault.py`](./scripts/decrypt_kbvault.py):
 
 ```bash
@@ -171,15 +177,21 @@ Always use the canonical `/Applications/KeyBox.app/Contents/MacOS/kb` binary pat
 
 ```bash
 kb setup [--dry-run] [--json]               # Auto-connect installed AI coding agents
-kb init [--from .env.local] [--dry-run]     # Import .env into vault & write .keybox.toml
+kb scan [path] [--staged] [--import]        # Zero-plaintext repo leak audit (60+ formats)
+kb guard <install|uninstall|status>         # Install <15ms Git pre-commit secret guard
+kb init [--from .env.local] [--env prod]    # Import .env into vault & write multi-env .keybox.toml
 kb trust                                    # Trust current directory's .keybox.toml hash
-kb run [-w slug[:ENV]]... -- <command...>   # Run child command with in-memory secrets
+kb run [--env prod] [-w slug]... -- <cmd>   # Run child command with in-memory secrets
+kb push <vercel|gh|wrangler> [--env prod]   # Sync .keybox.toml secrets via stdin pipe + Touch ID
+kb totp [query] [--copy]                    # Generate or copy 6-digit 2FA code (TTY + Touch ID)
 kb ls [--provider <p>] [--project <p>]      # List vault metadata (zero plaintext)
 kb search <query> [--json]                  # Search slugs, providers, tags, and notes
+kb snapshots [list|create|restore <id>]     # Manage 10 rolling local encrypted checkpoints
 kb import-csv <passwords.csv>               # Import Chrome / Apple / 1Password / Bitwarden CSV
 kb export-csv <export.csv>                  # Export CSV (requires interactive TTY + Touch ID)
 kb backup export <vault.kbvault>            # Export encrypted .kbvault backup
 kb sync                                     # Run bidirectional iCloud E2EE sync
+kb upgrade [--check]                        # SHA-256 + Apple Team ID verified self-upgrade
 ```
 
 </details>

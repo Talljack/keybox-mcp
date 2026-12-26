@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/Talljack/keybox-mcp/releases/latest"><img src="https://img.shields.io/badge/release-v0.5.2-2563EB?style=flat-square" alt="Release v0.5.2" /></a>
+    <a href="https://github.com/Talljack/keybox-mcp/releases/latest"><img src="https://img.shields.io/badge/release-v0.6.0-2563EB?style=flat-square" alt="Release v0.6.0" /></a>
     <img src="https://img.shields.io/badge/macOS-14%2B%20Universal-111827?style=flat-square" alt="macOS 14+ Universal" />
     <a href="https://apps.apple.com/app/id6846464778"><img src="https://img.shields.io/badge/iOS-17%2B%20App%20Store-0EA5E9?style=flat-square" alt="iOS 17+" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-10B981?style=flat-square" alt="MIT License" /></a>
@@ -37,7 +37,7 @@
 brew install --cask talljack/tap/keybox
 ```
 
-或使用校验 SHA-256 的安装脚本 / 直接下载 [GitHub Release DMG](https://github.com/Talljack/keybox-mcp/releases/download/v0.5.2/KeyBox-0.5.2-macOS.dmg)：
+或使用校验 SHA-256 的安装脚本 / 直接下载 [GitHub Release DMG](https://github.com/Talljack/keybox-mcp/releases/download/v0.6.0/KeyBox-0.6.0-macOS.dmg)：
 
 ```bash
 curl -fsSL https://www.talljack.me/keybox/install.sh | sh
@@ -52,14 +52,18 @@ kb setup
 npx skills add Talljack/keybox-mcp
 ```
 
-### 3. 迁移项目 `.env` 并零明文运行
+### 3. 扫描泄漏、多环境 `.env` 迁移、Git 提交拦截与一键推云端
 
-在任意代码仓库内执行，自动将 `.env.local` / `.env` 中的真实密钥加密迁入 KeyBox，并在项目目录生成仅含句柄引用、可安全提交 Git 的 `.keybox.toml`：
+在任意代码仓库内执行：1 秒扫描源码硬编码密钥与 `.env` 暴露、生成支持 `[env]` + `[env.prod]` 的多环境 `.keybox.toml`、安装 `<15ms` 的 Git `pre-commit` 防泄漏钩子，并通过内存管道一键同步到 Vercel / GitHub Actions / Cloudflare Workers：
 
 ```bash
+kb scan
 kb init
+kb init --env prod --from .env.production
 kb trust
+kb guard install
 kb run -- npm run dev
+kb push vercel --env prod
 ```
 
 ## 核心界面一览
@@ -111,6 +115,7 @@ flowchart LR
 | `keybox_get_public_info` | 读取非机密开发备忘（如测试机 IP/端口）或公开字段（`client_id`） | 仅公开文本（请求机密字段会被策略直接拒绝） |
 | `keybox_run_command` | 将密钥仅注入子进程内存执行测试或部署脚本 | 经实时流式脱敏的 stdout/stderr（`[REDACTED:<slug>]`） |
 | `keybox_http_request` | 在本地 Broker 内展开 `{{slug}}` 请求头代发 HTTPS 请求 | 脱敏后的响应状态与正文（强制校验目标域名白名单） |
+| `keybox_scan_repo` | 扫描代码仓库中的 60+ 密钥前缀、PEM 私钥、数据库 URI 与 `.env` | 仅返回文件行号、服务商、环境变量建议名与掩码预览 |
 
 ### Agent / IDE 平台兼容矩阵
 
@@ -137,6 +142,7 @@ flowchart LR
 ## 可亲自验证的安全边界与零数据锁定
 
 - **断网与抓包零外连**：KeyBox 无任何统计分析 SDK 或自建后端。可选的 Mac ↔ iPhone 同步直接走你本人的 iCloud Drive + iCloud 钥匙串端到端加密密钥（`AES-256-GCM`）。
+- **跨进程 `flock` 防并发丢数 + 本地自动滚动快照**：通过 BSD `flock(2)` 文件排他锁与 SQLite WAL 超时机制保证 GUI 与多路 CLI 并发写入零丢失；每次删除或覆盖前自动在本地保留最近 10 份加密快照（`kb snapshots list` / `kb snapshots restore` 秒级回滚）。
 - **开源独立 `.kbvault` 解密脚本**：`.kbvault` 备份采用标准 `PBKDF2-HMAC-SHA256`（600,000 轮）+ `AES-256-GCM`。即使电脑未安装 KeyBox，也可随时用本仓库的 [`scripts/decrypt_kbvault.py`](./scripts/decrypt_kbvault.py) 离线验证或解开备份：
 
 ```bash
@@ -171,15 +177,21 @@ GUI 客户端启动 MCP 时不经过 Shell 展开 `~`，请始终使用规范绝
 
 ```bash
 kb setup [--dry-run] [--json]               # 自动探测并连接本机 AI Agent
-kb init [--from .env.local] [--dry-run]     # 将 .env 迁入保险库并生成 .keybox.toml
+kb scan [path] [--staged] [--import]        # 零明文扫描仓库硬编码密钥与 .env 暴露
+kb guard <install|uninstall|status>         # 安装 <15ms Git pre-commit 提交防泄漏钩子
+kb init [--from .env.local] [--env prod]    # 将 .env 迁入保险库并生成多环境 .keybox.toml
 kb trust                                    # 校验并信任当前仓库的 .keybox.toml 哈希
-kb run [-w slug[:ENV]]... -- <command...>   # 将密钥注入子进程内存执行命令
+kb run [--env prod] [-w slug]... -- <cmd>   # 将密钥注入子进程内存执行命令
+kb push <vercel|gh|wrangler> [--env prod]   # 经 Touch ID 审批通过内存管道同步云端环境变量
+kb totp [query] [--copy]                    # 终端生成或复制 6 位 2FA 动态码
 kb ls [--provider <p>] [--project <p>]      # 列出条目元数据（零明文）
 kb search <query> [--json]                  # 按名称、服务商、标签或自然语言备注检索
+kb snapshots [list|create|restore <id>]     # 查看或恢复最近 10 份本地自动加密快照
 kb import-csv <passwords.csv>               # 导入 Chrome / Apple / 1Password / Bitwarden CSV
 kb export-csv <export.csv>                  # 生物识别校验后导出通用 CSV
 kb backup export <vault.kbvault>            # 导出口令加密的 .kbvault 备份
 kb sync                                     # 执行 iCloud 端到端加密双向同步
+kb upgrade [--check]                        # 强校验 SHA-256 与 Apple Team ID 一键升级
 ```
 
 </details>
