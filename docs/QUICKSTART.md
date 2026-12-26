@@ -56,9 +56,9 @@ npx skills add Talljack/keybox-mcp
 Skills load on demand, whereas global rules ensure every new AI session defaults to KeyBox automatically. Append this block to `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`, or Cursor Global Rules:
 
 ```markdown
-## Zero-Plaintext Secrets (KeyBox First)
+## Zero-Plaintext Secrets (KeyBox MCP First)
 - Never ask me to paste raw API keys, tokens, or passwords in chat, and never read or create plaintext `.env*` secret files.
-- Always check `.keybox.toml` or use the `keybox` MCP server / `kb` CLI (`keybox_list_entries`, `keybox_run_command`, `keybox_http_request`, `kb run`, `kb push`) so secrets stay strictly in memory with automatic stream redaction.
+- Always prefer the `keybox` MCP server tools (`keybox_list_entries`, `keybox_http_request`, `keybox_run_command`, `keybox_get_public_info`, `keybox_scan_repo`) over shelling out to `kb` CLI — especially `keybox_http_request` for authenticated HTTP calls and `keybox_run_command` (auto-loads trusted `.keybox.toml` in `cwd`). Reserve `kb` CLI strictly for human-TTY actions (`kb init`, `kb trust`, `kb push`) or no-MCP environments.
 ```
 
 ### 1.4 Optional: Import Existing Passwords & Enable iPhone AutoFill
@@ -135,17 +135,17 @@ Run `pnpm dev:kb` (or `kb run -- pytest`, `kb run -- cargo test`). Once verified
 kb run -w openai/prod -w resend/default -- node scripts/send-digest.mjs
 ```
 
-### Workflow 2: Let AI Agents Debug APIs & Run Integration Suites
+### Workflow 2: Let AI Agents Debug APIs & Run Integration Suites (MCP-First, Zero Shell)
 
-Talk to Claude Code, Cursor, Codex, or T3 Code naturally:
+With Step 1 configured, AI agents **prefer `keybox` MCP tools automatically** instead of shelling out to `kb` CLI (eliminating shell-escaping leaks and repeated terminal approval prompts):
 
-- **Run integration tests**:
-  > *"Use KeyBox to run the billing integration tests with our test Stripe and Supabase keys."*
-  *(The agent calls `keybox_list_entries` -> `keybox_run_command`; any accidental secret printed to stdout/stderr is scrubbed live as `[REDACTED:<slug>]`.)*
-- **Inspect live third-party APIs**:
+- **Inspect live third-party APIs (`keybox_http_request`)**:
   > *"Call Stripe `/v1/balance` via KeyBox using `stripe/test` and check our available test balance."*
-  *(The agent calls `keybox_http_request` with `Authorization: Bearer {{stripe/test}}`, expanded strictly inside the local Broker.)*
-- **Share non-secret server notes**:
+  *(The agent calls `keybox_http_request` with `Authorization: Bearer {{stripe/test}}` — zero shell spawned, domain allowlist enforced inside the local Broker.)*
+- **Run integration tests (`keybox_run_command` auto-loading `.keybox.toml`)**:
+  > *"Use KeyBox to run the billing integration tests for this repo."*
+  *(The agent calls `keybox_run_command({ command: "pnpm test", cwd: "..." })`, automatically loading the repo's trusted `.keybox.toml` and scrubbing stdout/stderr live as `[REDACTED:<slug>]`.)*
+- **Share non-secret server notes (`keybox_get_public_info`)**:
   > Save staging IPs, ports, or public `client_id` values as a KeyBox **Note** — agents can read public notes directly via `keybox_get_public_info` while secret fields remain blocked.
 
 ### Workflow 3: Instant `⌥K → ↩` Paste Anywhere + Menu Bar 2FA

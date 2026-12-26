@@ -56,9 +56,9 @@ npx skills add Talljack/keybox-mcp
 技能（Skill）按需触发，而写进全局常驻规则能让 AI 在**任何新开会话**里默认优先走 KeyBox。将下面这段话追加到你的 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md`、`~/.gemini/GEMINI.md` 或 Cursor Global Rules：
 
 ```markdown
-## Zero-Plaintext Secrets (KeyBox First)
+## Zero-Plaintext Secrets (KeyBox MCP First)
 - Never ask me to paste raw API keys, tokens, or passwords in chat, and never read or create plaintext `.env*` secret files.
-- Always check `.keybox.toml` or use the `keybox` MCP server / `kb` CLI (`keybox_list_entries`, `keybox_run_command`, `keybox_http_request`, `kb run`, `kb push`) so secrets stay strictly in memory with automatic stream redaction.
+- Always prefer the `keybox` MCP server tools (`keybox_list_entries`, `keybox_http_request`, `keybox_run_command`, `keybox_get_public_info`, `keybox_scan_repo`) over shelling out to `kb` CLI — especially `keybox_http_request` for authenticated HTTP calls and `keybox_run_command` (auto-loads trusted `.keybox.toml` in `cwd`). Reserve `kb` CLI strictly for human-TTY actions (`kb init`, `kb trust`, `kb push`) or no-MCP environments.
 ```
 
 ### 1.4 顺手迁入旧密码与开启 iPhone 自动填充（可选）
@@ -135,17 +135,17 @@ STRIPE_SECRET_KEY = "stripe/prod"
 kb run -w openai/prod -w resend/default -- node scripts/send-digest.mjs
 ```
 
-### 场景 2：让 AI Agent 联调三方接口、跑集成测试或读非机密备忘
+### 场景 2：让 AI Agent 联调三方接口、跑集成测试或读非机密备忘（MCP 优先，免起 Shell）
 
-配好第一步后，你平时在 Claude Code / Cursor / T3 Code / Codex 里直接用自然语言指挥即可：
+配好第一步后，AI Agent 会**默认优先走 `keybox` MCP 工具**（不绕去跑 `kb` 终端命令，避免 Shell 拼接风险与频繁弹终端命令确认框）：
 
-- **让 AI 自己找 Key 跑测试**：
-  > “用 KeyBox 注入这个项目的测试环境密钥，帮我跑一下支付模块的集成测试。”
-  *(Agent 会自动调 `keybox_list_entries` 查句柄，再调 `keybox_run_command` 在子进程内存执行，日志里的密钥自动脱敏为 `[REDACTED:<slug>]`。)*
-- **让 AI 查线上接口数据**：
+- **让 AI 查线上接口数据（优先走 `keybox_http_request`）**：
   > “用 KeyBox 里的 `stripe/test` 调一下 Stripe `/v1/balance` 接口看看测试账户余额。”
-  *(Agent 会调 `keybox_http_request` 传 `Authorization: Bearer {{stripe/test}}`，由本地 Broker 代发 HTTPS 请求。)*
-- **让 AI 读测试机 IP / 端口等公开备忘**：
+  *(Agent 直接调 `keybox_http_request` 传 `Authorization: Bearer {{stripe/test}}`，全程不启动任何 Shell，由本地 Broker 强制核对域名白名单后代发请求。)*
+- **让 AI 自己加载 `.keybox.toml` 跑测试（走 `keybox_run_command`）**：
+  > “用 KeyBox 注入这个项目的测试环境密钥，帮我跑一下支付模块的集成测试。”
+  *(Agent 直接调 `keybox_run_command({ command: "pnpm test", cwd: "..." })`，自动加载目录下已信任的 `.keybox.toml`，日志里的密钥自动脱敏为 `[REDACTED:<slug>]`。)*
+- **让 AI 读测试机 IP / 端口等公开备忘（走 `keybox_get_public_info`）**：
   > 把测试服务器 IP、非机密 AppID 存为「安全备忘（Note）」，Agent 可通过 `keybox_get_public_info` 免审批直接读取，而任何机密字段都会被策略拒绝。
 
 ### 场景 3：网页后台、全屏浏览器、IDE 输入框秒填与 2FA 动态码
